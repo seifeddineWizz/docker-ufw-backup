@@ -12,18 +12,18 @@ jobs:
     name: MergeCi
 
     steps:          
-      # 1️⃣ Checkout PR code
+      # 1️ Checkout PR code
       - name: Checkout PR code
         uses: actions/checkout@v3
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      # 2️⃣ Fetch PR base branch
+      # 2️ Fetch PR base branch
       - name: Fetch PR base branch
         run: |
           git fetch origin ${{ github.event.pull_request.base.ref }}
-      # 3️⃣ Get list of changed files
+      # 3️ Get list of changed files
       - name: Get changed files
         id: changed-files
         run: |
@@ -32,7 +32,7 @@ jobs:
           echo "Changed files:"
           cat changed_files.txt
       
-      # 4️⃣ Copy changed files to a folder for SonarQube
+      # 4️ Copy changed files to a folder for SonarQube
       - name: Prepare files for SonarQube
         run: |
           mkdir -p sonar-scan
@@ -62,12 +62,12 @@ jobs:
           find sonar-scan -type f
       
 
-      # 5️⃣ Run SonarQube scanner (make sure it scans the sonar-scan folder!)
+      # 5️ Run SonarQube scanner (make sure it scans the sonar-scan folder!)
       - name: SonarQube Scan
         uses: sonarsource/sonarqube-scan-action@v2
         continue-on-error: false
         with:
-          projectBaseDir: sonar-scan  # ← IMPORTANT! Scan the prepared folder
+          projectBaseDir: sonar-scan  
           args: >-
             -Dsonar.projectKey=CI-CD-githubactions
             -Dsonar.sources=.
@@ -77,7 +77,7 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
       
-      # 6️⃣ Quality Gate
+      # 6 Quality Gate
       - name: SonarQube Quality Gate check
         uses: sonarsource/sonarqube-quality-gate-action@master
         with:
@@ -86,3 +86,21 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+      # 7 Clean
+      - name: Clean workspace safely
+        if: success()
+        run: |
+          git clean -fdx
+          
+      - name: Delete SonarQube project (on success)
+        if: success()
+        run: |
+          echo "Deleting SonarQube project..."
+          curl -s -u "${SONAR_TOKEN}:" \
+            -X POST \
+            "${SONAR_HOST_URL}/api/projects/delete?project=CI-CD-githubactions"
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+

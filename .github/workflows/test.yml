@@ -19,4 +19,4 @@ jobs:
           echo "PR verification started..."
           echo "Checking files..."
           ls -la
-          echo "Test passed!"
+          echo "Test passed! ( jenkins pipeline ) "

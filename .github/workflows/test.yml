@@ -86,12 +86,6 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-      # 7 Clean
-      - name: Clean workspace safely
-        if: success()
-        run: |
-          rm -rf sonar-scan
-          git clean -fdx
           
       - name: Delete SonarQube project (on success)
         if: success()

@@ -100,16 +100,6 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
-      - name: Cleanup SonarQube Scan action image
-        if: always()
-        run: |
-          docker images \
-            --filter "label=com.github.actions.name=SonarQube Scan" \
-            --quiet \
-          | sort -u \
-          | xargs -r docker rmi -f
-
-
 #-------------------------------------------PHPSTAN --------------------------------------- #
 
 

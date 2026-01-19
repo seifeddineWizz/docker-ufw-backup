@@ -23,46 +23,51 @@ jobs:
       - name: Fetch PR base branch
         run: |
           git fetch origin ${{ github.event.pull_request.base.ref }}
-
       # 3️⃣ Get list of changed files
       - name: Get changed files
         id: changed-files
         run: |
           echo "Comparing against: ${{ github.event.pull_request.base.ref }}"
-          CHANGED_FILES=$(git diff --name-only origin/${{ github.event.pull_request.base.ref }}...HEAD)
+          git diff --name-only origin/${{ github.event.pull_request.base.ref }}...HEAD > changed_files.txt
           echo "Changed files:"
-          echo "$CHANGED_FILES"
-          # save to output
-          echo "files<<EOF" >> $GITHUB_OUTPUT
-          echo "$CHANGED_FILES" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
-
+          cat changed_files.txt
+      
       # 4️⃣ Copy changed files to a folder for SonarQube
       - name: Prepare files for SonarQube
         run: |
           mkdir -p sonar-scan
-          for f in ${{ steps.changed-files.outputs.files }}; do
-            # skip if file is inside .github folder
-            if [[ "$f" == .github/* ]]; then
+          
+          # Read file line by line (handles spaces in filenames properly)
+          while IFS= read -r file; do
+            # Skip .github folder
+            if [[ "$file" == .github/* ]]; then
+              echo "Skipping: $file"
               continue
             fi
-            if [ -f "$f" ]; then
-              mkdir -p "sonar-scan/$(dirname "$f")"
-              cp "$f" "sonar-scan/$f"
+            
+            # Only copy if file exists
+            if [ -f "$file" ]; then
+              # Create directory structure
+              mkdir -p "sonar-scan/$(dirname "$file")"
+              # Copy file
+              cp "$file" "sonar-scan/$file"
+              echo "Copied: $file"
+            else
+              echo "File not found (probably deleted): $file"
             fi
-          done
-          echo "Prepared files for SonarQube:"
-          ls -R sonar-scan
+          done < changed_files.txt
+          
+          echo ""
+          echo "Files prepared for SonarQube:"
+          find sonar-scan -type f
+      
 
-      - name: Run SonarQube scan
-        run: |
-          cd sonar-scan
-
-      # 5️⃣ Run SonarQube scanner
+      # 5️⃣ Run SonarQube scanner (make sure it scans the sonar-scan folder!)
       - name: SonarQube Scan
         uses: sonarsource/sonarqube-scan-action@v2
         continue-on-error: false
         with:
+          projectBaseDir: sonar-scan  # ← IMPORTANT! Scan the prepared folder
           args: >-
             -Dsonar.projectKey=CI-CD-githubactions
             -Dsonar.sources=.
@@ -70,9 +75,9 @@ jobs:
             -Dsonar.verbose=true    
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}      
-
-      # 5️⃣ Quality Gate
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+      
+      # 6️⃣ Quality Gate
       - name: SonarQube Quality Gate check
         uses: sonarsource/sonarqube-quality-gate-action@master
         timeout-minutes: 5

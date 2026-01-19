@@ -126,7 +126,7 @@ jobs:
             fi
             for file in $PHP_FILES; do
               echo "🔍 Scanning $file"
-              phpstan analyse "$file" --level=5 --autoload-file="$file"
+              /root/.config/composer/vendor/bin/phpstan analyse "$file" --level=5 --autoload-file="$file"
             done
             '
 

@@ -11,7 +11,13 @@ jobs:
     runs-on: self-hosted
     name: MergeCi
 
-    steps:          
+    steps:   
+
+      - name: whoami
+        id: whoami
+        run: |
+          whoami
+    
       # 1️ Checkout PR code
       - name: Checkout PR code
         uses: actions/checkout@v3

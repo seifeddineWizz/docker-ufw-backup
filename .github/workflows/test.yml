@@ -14,7 +14,8 @@ jobs:
     steps:
       - name: Verification
         run: | 
-          hostname -I
+          curl http://localhost:9000/sonar/api/system/status
+          
       # 1️⃣ Checkout PR code
       - name: Checkout PR code
         uses: actions/checkout@v3
@@ -78,7 +79,7 @@ jobs:
             -Dsonar.verbose=true    
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_HOST_URL: "http://localhost:9000/sonar"
       
       # 6️⃣ Quality Gate
       - name: SonarQube Quality Gate check
@@ -86,4 +87,4 @@ jobs:
         timeout-minutes: 5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_HOST_URL: "http://localhost:9000/sonar"

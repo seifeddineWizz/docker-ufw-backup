@@ -33,7 +33,9 @@ jobs:
           echo "Changed files:"
           echo "$CHANGED_FILES"
           # save to output
-          echo "files=$CHANGED_FILES" >> $GITHUB_OUTPUT
+          echo "files<<EOF" >> $GITHUB_OUTPUT
+          echo "$CHANGED_FILES" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
 
       # 4️⃣ Copy changed files to a folder for SonarQube
       - name: Prepare files for SonarQube

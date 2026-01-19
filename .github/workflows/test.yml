@@ -60,7 +60,9 @@ jobs:
           echo ""
           echo "Files prepared for SonarQube:"
           find sonar-scan -type f
-      
+
+      #------------------------------------------- Sonar --------------------------------------- #
+
 
       # 5️ Run SonarQube scanner (make sure it scans the sonar-scan folder!)
       - name: SonarQube Scan
@@ -98,6 +100,35 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
+      - name: Cleanup SonarQube Scan action image
+        if: always()
+        run: |
+          docker images \
+            --filter "label=com.github.actions.name=SonarQube Scan" \
+            --quiet \
+          | sort -u \
+          | xargs -r docker rmi -f
+
+
+#-------------------------------------------PHPSTAN --------------------------------------- #
+
+
+      - name: PHPStan dynamic scan in Docker
+        run: |
+          docker run --rm \
+            -v ${{ github.workspace }}/sonar-scan:/app \
+            phpstan:7.0 \
+            bash -c '
+            PHP_FILES=$(find /app -type f -name "*.php")
+            if [ -z "$PHP_FILES" ]; then
+              echo "⚠️ No PHP files found"
+              exit 0
+            fi
+            for file in $PHP_FILES; do
+              echo "🔍 Scanning $file"
+              phpstan analyse "$file" --level=5 --autoload-file="$file"
+            done
+            '
 
 
 

@@ -8,22 +8,72 @@ on:
 
 jobs:
   diff-check:
-    name: Diff Check
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
+    name: MergeCi
 
     steps:
+      # 1️⃣ Checkout PR code
       - name: Checkout PR code
         uses: actions/checkout@v3
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
+      # 2️⃣ Fetch PR base branch
       - name: Fetch PR base branch
         run: |
           git fetch origin ${{ github.event.pull_request.base.ref }}
 
-      - name: Show changed files
+      # 3️⃣ Get list of changed files
+      - name: Get changed files
+        id: changed-files
         run: |
           echo "Comparing against: ${{ github.event.pull_request.base.ref }}"
-          git diff --name-only \
-            origin/${{ github.event.pull_request.base.ref }}...HEAD
+          CHANGED_FILES=$(git diff --name-only origin/${{ github.event.pull_request.base.ref }}...HEAD)
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+          # save to output
+          echo "files=$CHANGED_FILES" >> $GITHUB_OUTPUT
+
+      # 4️⃣ Copy changed files to a folder for SonarQube
+      - name: Prepare files for SonarQube
+        run: |
+          mkdir -p sonar-scan
+          for f in ${{ steps.changed-files.outputs.files }}; do
+            # skip if file is inside .github folder
+            if [[ "$f" == .github/* ]]; then
+              continue
+            fi
+            if [ -f "$f" ]; then
+              mkdir -p "sonar-scan/$(dirname "$f")"
+              cp "$f" "sonar-scan/$f"
+            fi
+          done
+          echo "Prepared files for SonarQube:"
+          ls -R sonar-scan
+
+      - name: Run SonarQube scan
+        run: |
+          cd sonar-scan
+
+      # 5️⃣ Run SonarQube scanner
+      - name: SonarQube Scan
+        uses: sonarsource/sonarqube-scan-action@v2
+        continue-on-error: false
+        with:
+          args: >-
+            -Dsonar.projectKey=CI-CD-githubactions
+            -Dsonar.sources=.
+            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/.git/**
+            -Dsonar.verbose=true    
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}      
+
+      # 5️⃣ Quality Gate
+      - name: SonarQube Quality Gate check
+        uses: sonarsource/sonarqube-quality-gate-action@master
+        timeout-minutes: 5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}

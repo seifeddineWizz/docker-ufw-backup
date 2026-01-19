@@ -12,6 +12,9 @@ jobs:
     name: MergeCi
 
     steps:
+      - name: Verification
+        run: | 
+          hostname -I
       # 1️⃣ Checkout PR code
       - name: Checkout PR code
         uses: actions/checkout@v3

@@ -11,13 +11,7 @@ jobs:
     runs-on: self-hosted
     name: MergeCi
 
-    steps:   
-
-      - name: whoami
-        id: whoami
-        run: |
-          whoami
-    
+    steps:    
       # 1️ Checkout PR code
       - name: Checkout PR code
         uses: actions/checkout@v3
@@ -96,6 +90,7 @@ jobs:
       - name: Clean workspace safely
         if: success()
         run: |
+          rm -rf sonar-scan
           git clean -fdx
           
       - name: Delete SonarQube project (on success)
@@ -108,5 +103,13 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+
+
+
+
+
+
+
+          
 
 

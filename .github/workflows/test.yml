@@ -79,7 +79,7 @@ jobs:
             -Dsonar.verbose=true    
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: "http://localhost:9000/sonar"
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
       
       # 6️⃣ Quality Gate
       - name: SonarQube Quality Gate check
@@ -87,4 +87,4 @@ jobs:
         timeout-minutes: 5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: "http://localhost:9000/sonar"
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
